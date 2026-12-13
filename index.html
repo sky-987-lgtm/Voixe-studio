@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mortels &amp; Immortels — Voice Studio</title>
+<meta name="description" content="Studio de narration IA 100 % local pour iPad : synthèse Piper, analyse acoustique d'une référence, conversion de timbre OpenVoice V2, export WAV et MP3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0a09;--panel:#17130f;--line:#2e2620;--ink:#efe6d8;--mute:#a8998a;--gold:#d4a84b;--blood:#b8432f;--ok:#8fbf7a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#221b15;padding:0 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled,select:disabled,input:disabled{opacity:.45;cursor:default}
+.main-btn{background:var(--gold);color:#1a1206;border-color:var(--gold);font-weight:600}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 20px 22px;border-bottom:1px solid var(--line);background:radial-gradient(120% 140% at 85% 0%,#3a2a14 0%,var(--bg) 60%)}
+header .in{max-width:1240px;margin:auto}
+header h1{font-size:clamp(28px,5vw,46px);color:var(--gold)}
+header h1 span{display:block;font-size:.5em;color:var(--ink);margin-top:6px}
+header p{color:var(--mute);margin:10px 0 0;max-width:72ch}
+#lockBadge{display:inline-block;margin-top:12px;padding:4px 12px;border-radius:99px;border:1px solid var(--gold);color:var(--gold);font-weight:600}
+</style>
+<header><div class="in">
+  <h1>Mortels &amp; Immortels<span>Voice Studio</span></h1>
+  <p>Narration neuronale exécutée sur votre iPad : synthèse Piper, analyse acoustique d'une voix de référence et conversion de timbre OpenVoice V2. Aucun serveur de synthèse, aucun quota. Internet ne sert qu'à télécharger les modèles la première fois.</p>
+  <span id="lockBadge" hidden>Identité vocale verrouillée</span>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+section.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:20px}
+h2{font-size:20px;margin-bottom:12px;color:var(--gold)}
+h3{font-size:16px;margin:18px 0 8px;color:var(--ink)}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+textarea{width:100%;min-height:260px;resize:vertical;background:#0f0c0a;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:17px;line-height:1.6}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#status{margin-top:14px;padding:12px 14px;border-radius:10px;background:#100d0b;border:1px solid var(--line);color:var(--mute);min-height:48px;white-space:pre-wrap}
+#status.err{color:#ffb4a6;border-color:var(--blood)}
+progress{width:100%;height:10px;margin-top:8px;accent-color:var(--gold)}
+canvas{width:100%;height:110px;display:block;margin-top:14px;border-radius:10px;background:#0f0c0a;border:1px solid var(--line)}
+audio{width:100%;margin-top:10px}
+select,input[type=number]{width:100%;min-height:44px;background:#0f0c0a;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-top:12px}
+.sl span{font-weight:600}.sl output{color:var(--gold);font-variant-numeric:tabular-nums}
+.sl input{grid-column:1/-1;width:100%;accent-color:var(--gold);min-height:32px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:12px}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--gold)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;border:1px solid var(--line);color:var(--mute)}
+.tag.ok{color:var(--ok);border-color:#3e5a33}.tag.warn{color:#e3b26b;border-color:#6b5025}.tag.bad{color:#ffb4a6;border-color:#6b2b20}
+.lic{font-size:14px;color:var(--mute)}.lic b{color:var(--ink)}
+</style>
+<main>
+<div>
+  <section class="card">
+    <h2>Scénario</h2>
+    <textarea id="txt" spellcheck="true" aria-label="Scénario"></textarea>
+    <p class="hint">Pauses : <b>[pause]</b> = pause dramatique · <b>[pause 2.5]</b> = 2,5 s précises · ligne vide = paragraphe · « … » = suspension. « av. J.-C. » et les chiffres romains (Louis XIV, XVe siècle) sont lus en toutes lettres.</p>
+    <div class="row">
+      <button id="insP" type="button">+ [pause]</button>
+      <button id="insP2" type="button">+ [pause 2]</button>
+      <button id="go" class="main-btn" type="button">Générer la narration</button>
+    </div>
+    <div id="status" role="status">Prêt.</div>
+    <progress id="prog" max="1" value="0" hidden></progress>
+  </section>
+
+  <section class="card">
+    <h2>Préécoute &amp; export</h2>
+    <canvas id="wave"></canvas>
+    <audio id="player" controls></audio>
+    <div class="row">
+      <button id="dlWav" type="button" disabled>Télécharger WAV</button>
+      <button id="dlMp3" type="button" disabled>Télécharger MP3</button>
+      <button id="share" type="button" disabled hidden>Partager…</button>
+    </div>
+    <p class="hint" id="meta"></p>
+  </section>
+
+  <section class="card">
+    <h2>Comparaison référence / voix générée</h2>
+    <p class="hint">Référence :</p>
+    <audio id="refPlayer" controls></audio>
+    <div id="cmp"><p class="hint">Importez une référence puis générez une narration pour comparer les mesures.</p></div>
+  </section>
+</div>
+
+<div>
+  <section class="card">
+    <h2>Identité vocale</h2>
+    <label for="voice">Voix masculine française (base Piper)</label>
+    <select id="voice"></select>
+    <div id="mlsBox" hidden>
+      <label for="sid">Lecteur MLS</label>
+      <select id="sid"></select>
+      <div class="row"><button id="scan" type="button">Scanner les 125 lecteurs (garder les voix d'homme)</button></div>
+      <p class="hint">Le scan synthétise une phrase avec chaque lecteur et mesure sa fréquence fondamentale. Seuls les lecteurs sous 165 Hz (registre masculin adulte) sont proposés ensuite.</p>
+    </div>
+    <p class="hint" id="vinfo"></p>
+    <div class="row"><button id="calib" type="button">Mesurer cette voix</button></div>
+    <p class="hint" id="calInfo"></p>
+
+    <h3>Verrouillage</h3>
+    <p class="hint">Fige la voix, le lecteur, le timbre de référence et tous les réglages pour garder la même identité sonore sur toutes vos vidéos.</p>
+    <div class="row">
+      <button id="lock" type="button">Verrouiller l'identité vocale</button>
+      <button id="unlock" type="button" hidden>Déverrouiller</button>
+    </div>
+    <div class="row">
+      <button id="expSet" type="button">Exporter le profil</button>
+      <button id="impSet" type="button">Importer un profil</button>
+      <input id="impFile" type="file" hidden>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Voix de référence</h2>
+    <p class="hint">MP3, WAV ou M4A, de 10 à 60 s, depuis l'app Fichiers. Une seule voix, sans musique, donne les meilleurs résultats.</p>
+    <label class="chk"><input type="checkbox" id="consent"> <span>Je certifie que cette voix est la mienne ou que j'ai l'autorisation de la personne pour cet usage, y compris commercial.</span></label>
+    <div class="row">
+      <button id="pickRef" type="button" disabled>Importer un extrait audio</button>
+      <input id="refFile" type="file" accept="audio/*,.mp3,.wav,.m4a" hidden>
+    </div>
+    <div id="refOut"></div>
+    <div class="row">
+      <button id="applySug" type="button" disabled>Appliquer les réglages suggérés</button>
+      <button id="closest" type="button" disabled>Trouver la voix de base la plus proche</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="clone" disabled> <span><b>Appliquer le timbre de la référence</b> (conversion OpenVoice V2 : le modèle Piper parle, puis son timbre est transformé vers celui de la référence ; ~33 Mo à télécharger)</span></label>
+    <div class="row"><button id="forgetRef" type="button" disabled>Supprimer la référence</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Réglages avancés</h2>
+    <label for="preset">Préréglage</label>
+    <select id="preset">
+      <option value="">— choisir —</option>
+      <option value="oracle">Oracle des abysses</option>
+      <option value="chron">Chroniqueur antique</option>
+      <option value="titan">Titan (bande-annonce)</option>
+      <option value="neutre">Neutre (voix brute)</option>
+    </select>
+    <div id="sliders"></div>
+    <p class="hint">Piper n'a pas de commande d'émotion : « Variation expressive » et « Variation du rythme » agissent sur l'aléa prosodique du modèle, pas sur une émotion choisie.</p>
+  </section>
+
+  <section class="card lic">
+    <h2>Licences</h2>
+    <p><b>Moteurs</b> : Piper (MIT), ONNX Runtime Web (MIT), OpenVoice V2 (MIT, usage commercial autorisé), phonémiseur espeak-ng (GPL v3, s'applique au logiciel, pas à l'audio produit), lamejs (LGPL).</p>
+    <p><b>Voix</b> : Gilles (données CC0) · Pierre UPMC (CC BY-SA 4.0, créditer « Voix UPMC Pierre (MaryTTS), CC BY-SA 4.0 ») · MLS (CC BY 4.0, créditer « Multilingual LibriSpeech, CC BY 4.0 »).</p>
+    <p>Une voix clonée reste soumise aux droits de la personne enregistrée : n'utilisez qu'une voix dont vous avez l'autorisation.</p>
+  </section>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script>
+{
+/* =========================================================
+   Constantes
+   ========================================================= */
+const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+const OV = 'https://huggingface.co/moonbox-dev/OpenVoiceV2-ONNX/resolve/main/int8/';
+const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+const PH_BASE = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/';
+const CACHE = 'mi-voice-studio-v1';
+const KEY = 'mi-voice-studio-settings-v2', OLD_KEY = 'mi-voice-studio-settings-v1';
+const OUT_SR = 44100, MID_SR = 22050;
+const CAL_TEXT = "Il était une fois, au cœur de la Grèce antique, un héros dont le nom a traversé les siècles. Les dieux eux-mêmes redoutaient sa colère.";
+const MALE_F0 = 165;
+
+const VOICES = {
+  gilles: {name:'Gilles (16 kHz)', path:'fr/fr_FR/gilles/low/fr_FR-gilles-low.onnx', sr:16000, sid:null, info:'Locuteur unique, qualité « low » (16 kHz). Données CC0.'},
+  pierre: {name:'Pierre — UPMC (22 kHz)', path:'fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx', sr:22050, sid:1, info:'Modèle à deux voix : seule la voix de Pierre (locuteur 1) est utilisée. CC BY-SA 4.0.'},
+  mls: {name:'MLS — lecteurs masculins (22 kHz)', path:'fr/fr_FR/mls/medium/fr_FR-mls-medium.onnx', sr:22050, sid:'user', info:'Multilingual LibriSpeech, 125 lecteurs. CC BY 4.0.'}
+};
+
+const SL = [
+  ['speed','Vitesse de narration',0.6,1.4,0.01,v=>'×'+v.toFixed(2)],
+  ['depth','Profondeur (demi-tons)',-7,2,0.5,v=>(v>0?'+':'')+v.toFixed(1)],
+  ['expr','Variation expressive',0.2,1,0.01,v=>v.toFixed(2)],
+  ['rhythm','Variation du rythme',0.2,1.2,0.01,v=>v.toFixed(2)],
+  ['warmth','Renforcement des basses',0,10,0.5,v=>'+'+v.toFixed(1)+' dB'],
+  ['grain','Grain (saturation douce)',0,100,1,v=>v.toFixed(0)+' %'],
+  ['comp','Compression',0,100,1,v=>v.toFixed(0)+' %'],
+  ['reverb','Réverbération (crypte)',0,60,1,v=>v.toFixed(0)+' %'],
+  ['vol','Volume final',-12,0,0.5,v=>v.toFixed(1)+' dB'],
+  ['pSent','Pause entre phrases',0,2,0.05,v=>v.toFixed(2)+' s'],
+  ['pPara','Pause de paragraphe',0,4,0.1,v=>v.toFixed(1)+' s'],
+  ['pDram','Pause dramatique [pause]',0.3,5,0.1,v=>v.toFixed(1)+' s'],
+  ['pEll','Pause après « … »',0,3,0.05,v=>v.toFixed(2)+' s']
+];
+const PRESETS = {
+  oracle:{speed:0.88,depth:-4,expr:0.6,rhythm:0.7,warmth:6,grain:15,comp:45,reverb:28,vol:-1,pSent:0.55,pPara:1.4,pDram:1.8,pEll:0.9},
+  chron:{speed:0.95,depth:-2,expr:0.667,rhythm:0.8,warmth:4,grain:8,comp:40,reverb:14,vol:-1,pSent:0.45,pPara:1.1,pDram:1.4,pEll:0.7},
+  titan:{speed:0.82,depth:-6,expr:0.55,rhythm:0.65,warmth:8,grain:30,comp:65,reverb:38,vol:0,pSent:0.65,pPara:1.6,pDram:2.2,pEll:1.1},
+  neutre:{speed:1,depth:0,expr:0.667,rhythm:0.8,warmth:0,grain:0,comp:0,reverb:0,vol:-1,pSent:0.3,pPara:0.8,pDram:1.2,pEll:0.5}
+};
+const DEFAULT_TEXT = "Il y a trois mille ans, sur les pentes de l'Olympe, les dieux tenaient le destin des hommes entre leurs mains. [pause]\nMais un Titan… un seul… osa défier Zeus.\n\nSon nom était Prométhée. [pause 1.5] Et le feu qu'il déroba ce jour-là allait changer le sort des mortels à jamais.";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const mb = n => (n/1048576).toFixed(1)+' Mo';
+
+/* =========================================================
+   État persistant
+   ========================================================= */
+let S = Object.assign({voice:'gilles', sid:null, text:DEFAULT_TEXT, consent:false, clone:false, locked:false, ref:null, calib:{}, mlsScan:null}, PRESETS.oracle);
+function load(){
+  try{ const j = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); if(j) S = Object.assign(S, j); }catch(e){}
+  if(!VOICES[S.voice]) S.voice = 'gilles';
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+load();
+
+/* =========================================================
+   Interface
+   ========================================================= */
+$('voice').innerHTML = Object.entries(VOICES).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('');
+$('sliders').innerHTML = SL.map(([k,l,mn,mx,st])=>`<div class="sl"><span id="l_${k}">${esc(l)}</span><output id="o_${k}"></output><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${st}" aria-labelledby="l_${k}"></div>`).join('');
+
+function sidOptions(){
+  const scan = S.mlsScan;
+  if(scan){
+    const males = Object.entries(scan).filter(([,v])=>v.f0 && v.f0 < MALE_F0).sort((a,b)=>a[1].f0-b[1].f0);
+    if(!males.length) return '<option value="">Aucun lecteur masculin détecté</option>';
+    return males.map(([sid,v])=>`<option value="${sid}">Lecteur ${sid} — F0 ${v.f0.toFixed(0)} Hz</option>`).join('');
+  }
+  return '<option value="">Scannez d\'abord les lecteurs</option>';
+}
+function calKey(){ const v = VOICES[S.voice]; return S.voice + (v.sid === 'user' ? ':' + S.sid : ''); }
+function render(){
+  const locked = S.locked;
+  $('voice').value = S.voice; $('txt').value = S.text;
+  const isMls = VOICES[S.voice].sid === 'user';
+  $('mlsBox').hidden = !isMls;
+  if(isMls){ $('sid').innerHTML = sidOptions(); if(S.sid != null && [...$('sid').options].some(o=>o.value===String(S.sid))) $('sid').value = String(S.sid); else { S.sid = $('sid').value === '' ? null : +$('sid').value; } }
+  $('vinfo').textContent = VOICES[S.voice].info;
+  const c = S.calib[calKey()];
+  $('calInfo').innerHTML = c ? `Mesure : F0 médiane <b>${c.f0.toFixed(0)} Hz</b> ${c.f0 < MALE_F0 ? '<span class="tag ok">registre masculin</span>' : '<span class="tag bad">registre non masculin</span>'} · débit ${c.rate.toFixed(1)} syll./s · brillance ${c.centroid.toFixed(0)} Hz` : 'Voix pas encore mesurée.';
+  for(const [k,,,,,f] of SL){ $('s_'+k).value = S[k]; $('o_'+k).textContent = f(+S[k]); $('s_'+k).disabled = locked; }
+  $('consent').checked = !!S.consent;
+  $('pickRef').disabled = locked || !S.consent;
+  $('clone').checked = !!S.clone; $('clone').disabled = locked || !S.consent || !(S.ref && S.ref.se);
+  $('applySug').disabled = locked || !S.ref; $('closest').disabled = locked || !S.ref; $('forgetRef').disabled = locked || !S.ref;
+  for(const id of ['voice','sid','preset','scan','impSet','consent']) $(id).disabled = locked;
+  $('lock').hidden = locked; $('unlock').hidden = !locked; $('lockBadge').hidden = !locked;
+  renderRef();
+}
+
+for(const [k,,,,,f] of SL) $('s_'+k).addEventListener('input', e=>{ S[k] = +e.target.value; $('o_'+k).textContent = f(S[k]); save(); });
+$('voice').addEventListener('change', e=>{ S.voice = e.target.value; S.sid = VOICES[S.voice].sid === 'user' ? S.sid : null; save(); render(); });
+$('sid').addEventListener('change', e=>{ S.sid = e.target.value === '' ? null : +e.target.value; save(); render(); });
+$('txt').addEventListener('input', e=>{ S.text = e.target.value; save(); });
+$('preset').addEventListener('change', e=>{ const p = PRESETS[e.target.value]; if(p && !S.locked){ Object.assign(S, p); save(); render(); } e.target.value=''; });
+$('consent').addEventListener('change', e=>{ S.consent = e.target.checked; if(!S.consent) S.clone = false; save(); render(); });
+$('clone').addEventListener('change', e=>{ S.clone = e.target.checked; save(); });
+function insert(t){ const a = $('txt'), s = a.selectionStart ?? a.value.length; a.value = a.value.slice(0,s)+' '+t+' '+a.value.slice(a.selectionEnd ?? s); S.text = a.value; save(); a.focus(); }
+$('insP').onclick = ()=>insert('[pause]');
+$('insP2').onclick = ()=>insert('[pause 2]');
+$('lock').onclick = ()=>{ S.locked = true; save(); render(); status('Identité vocale verrouillée : voix, timbre et réglages sont figés pour toutes les générations.'); };
+$('unlock').onclick = ()=>{ if(window.confirm('Déverrouiller l\'identité vocale ? Les réglages pourront de nouveau être modifiés.')){ S.locked = false; save(); render(); } };
+$('expSet').onclick = ()=>{ const p = Object.assign({}, S); download(new Blob([JSON.stringify(p,null,1)],{type:'application/json'}), 'profil-vocal-mortels-immortels.json'); };
+$('impSet').onclick = ()=>$('impFile').click();
+$('impFile').onchange = async e=>{ const f = e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ const j = JSON.parse(await f.text()); for(const k of Object.keys(S)) if(k in j) S[k] = j[k]; if(!VOICES[S.voice]) S.voice = 'gilles'; save(); render(); status('Profil importé.'); }
+  catch(err){ status('Fichier de profil illisible.', true); } };
+
+function status(m, err){ $('status').textContent = m; $('status').classList.toggle('err', !!err); }
+function prog(v){ const p = $('prog'); if(v==null) p.hidden = true; else { p.hidden = false; p.value = v; } }
+const tick = () => new Promise(r=>setTimeout(r,0));
+let busy = false;
+async function run(btn, fn){
+  if(busy) return; busy = true; if(btn) btn.disabled = true; $('go').disabled = true;
+  try{ await fn(); }catch(e){ console.error(e); prog(null); status('Erreur : '+(e && e.message || e), true); }
+  busy = false; $('go').disabled = false; render();
+}
+
+/* =========================================================
+   Téléchargement + cache
+   ========================================================= */
+async function getBytes(url, label){
+  let cache = null;
+  try{ cache = await caches.open(CACHE); const hit = await cache.match(url); if(hit) return new Uint8Array(await hit.arrayBuffer()); }catch(e){ cache = null; }
+  const r = await fetch(url);
+  if(!r.ok) throw new Error(label+' : HTTP '+r.status);
+  const total = +r.headers.get('content-length') || 0;
+  let buf;
+  if(r.body && r.body.getReader){
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); got += value.length;
+      status(`Téléchargement ${label} : ${mb(got)}${total?' / '+mb(total):''}`); prog(total ? got/total : null); }
+    buf = new Uint8Array(got); let o = 0; for(const p of parts){ buf.set(p,o); o += p.length; }
+  } else buf = new Uint8Array(await r.arrayBuffer());
+  prog(null);
+  if(cache){ try{ await cache.put(url, new Response(buf)); }catch(e){} }
+  return buf;
+}
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+
+/* =========================================================
+   Moteurs ONNX
+   ========================================================= */
+let phWasm = null, phData = null;
+const sessions = {}, configs = {};
+async function ensureEngine(){
+  if(typeof ort === 'undefined' || typeof createPiperPhonemize === 'undefined') throw new Error("Bibliothèques non chargées (jsDelivr inaccessible ?). Vérifiez la connexion puis rechargez.");
+  ort.env.wasm.wasmPaths = ORT_BASE; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+  if(!phWasm) phWasm = await getBytes(PH_BASE+'piper_phonemize.wasm', 'phonémiseur');
+  if(!phData) phData = await getBytes(PH_BASE+'piper_phonemize.data', 'dictionnaire espeak-ng');
+}
+async function ensureVoice(key){
+  if(sessions[key]) return sessions[key];
+  const v = VOICES[key];
+  let sr = v.sr;
+  try{ const j = JSON.parse(new TextDecoder().decode(await getBytes(HF+v.path+'.json', 'configuration'))); sr = j.audio?.sample_rate || v.sr; }catch(e){}
+  configs[key] = {sample_rate: sr};
+  const bytes = await getBytes(HF+v.path, 'voix « '+key+' »');
+  status('Initialisation du modèle Piper…');
+  sessions[key] = await ort.InferenceSession.create(bytes, {executionProviders:['wasm'], graphOptimizationLevel:'all'});
+  return sessions[key];
+}
+let ovEnc = null, ovConv = null;
+async function ensureOV(){
+  if(ovEnc && ovConv) return;
+  await ensureEngine();
+  const e = await getBytes(OV+'ref_encoder.onnx', 'encodeur de timbre OpenVoice');
+  const c = await getBytes(OV+'converter.onnx', 'convertisseur OpenVoice');
+  status('Initialisation d\'OpenVoice…');
+  ovEnc = await ort.InferenceSession.create(e, {executionProviders:['wasm']});
+  ovConv = await ort.InferenceSession.create(c, {executionProviders:['wasm']});
+}
+
+/* =========================================================
+   Phonémisation espeak-ng (français)
+   ========================================================= */
+async function phonemizeRun(list){
+  const out = [];
+  const m = await createPiperPhonemize({
+    noInitialRun:true, wasmBinary:phWasm,
+    getPreloadedPackage:()=>phData.buffer.slice(phData.byteOffset, phData.byteOffset+phData.byteLength),
+    locateFile:u=>PH_BASE+u, print:l=>out.push(l), printErr:e=>console.warn('[espeak]', e)
+  });
+  try{ m.callMain(['-l','fr','--input',JSON.stringify(list.map(t=>({text:t}))),'--espeak_data','/espeak-ng-data']); }
+  catch(e){ if(!(e && typeof e === 'object' && (e.name === 'ExitStatus' || 'status' in e))) throw e; }
+  return out.map(l=>{ try{ return JSON.parse(l).phoneme_ids || null; }catch(e){ return null; } }).filter(Boolean);
+}
+async function phonemize(sentences){
+  const all = await phonemizeRun(sentences);
+  if(all.length === sentences.length) return all;
+  const res = [];
+  for(const s of sentences){ const r = await phonemizeRun([s]); res.push(r.flat()); }
+  return res;
+}
+
+/* =========================================================
+   Normalisation et découpage du scénario
+   ========================================================= */
+const ROMAN = /^(C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
+function roman(s){ const v = {I:1,V:5,X:10,L:50,C:100}; let n = 0; for(let i=0;i<s.length;i++){ const a = v[s[i]], b = v[s[i+1]]||0; n += a < b ? -a : a; } return n; }
+const U = ['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+function card(n){ if(n < 20) return U[n]; const d = Math.floor(n/10), u = n%10, T = {2:'vingt',3:'trente'}[d]; if(!T) return null; return u === 0 ? T : u === 1 ? T+' et un' : T+'-'+U[u]; }
+function ordinal(n){ const w = card(n); if(!w) return n + 'e';
+  if(/cinq$/.test(w)) return w + 'uième'; if(/neuf$/.test(w)) return w.slice(0,-1) + 'vième'; if(/e$/.test(w)) return w.slice(0,-1) + 'ième'; return w + 'ième'; }
+function normalize(t){
+  return t
+    .replace(/\bav\.?\s*J\.?-?\s*C\.?/g, 'avant Jésus-Christ')
+    .replace(/\bapr\.?\s*J\.?-?\s*C\.?/g, 'après Jésus-Christ')
+    .replace(/\bJ\.-C\./g, 'Jésus-Christ')
+    .replace(/\bS\.\s?M\./g, 'Sa Majesté')
+    .replace(/\bSt\.\s/g, 'Saint ').replace(/\bSte\.\s/g, 'Sainte ')
+    .replace(/\bM\.\s(?=[A-ZÀ-Ý])/g, 'Monsieur ')
+    .replace(/\b([IVXLC]+)(er|re|e|ème)?\b/g, (m, r, suf, at, all)=>{
+      if(!ROMAN.test(r)) return m;
+      if(r.length < 2){
+        const okI = r === 'I' && (suf === 'er' || suf === 're');
+        const okVX = (r === 'V' || r === 'X') && (suf === 'e' || suf === 'ème') && /^\s+(siècle|millénaire|dynastie|légion|République|arrondissement)/.test(all.slice(at + m.length));
+        if(!okI && !okVX) return m;
+      }
+      const n = roman(r);
+      if(suf === 'er' || suf === 're') return n === 1 ? (suf === 'er' ? 'premier' : 'première') : m;
+      return suf ? ordinal(n) : String(n);
+    });
+}
+function parse(text, P){
+  text = normalize(text);
+  const items = [];
+  const tag = /\[\s*(?:pause|silence)\s*(?:([\d]+(?:[.,]\d+)?)\s*s?)?\s*\]/gi;
+  const paras = text.replace(/\r/g,'').split(/\n\s*\n/);
+  paras.forEach((para, pi)=>{
+    let last = 0, m; const chunks = [];
+    tag.lastIndex = 0;
+    while((m = tag.exec(para))){ chunks.push({t:para.slice(last, m.index)}); chunks.push({p: m[1] ? parseFloat(m[1].replace(',','.')) : P.pDram}); last = tag.lastIndex; }
+    chunks.push({t:para.slice(last)});
+    for(const c of chunks){
+      if(c.p != null){ items.push({pause:c.p}); continue; }
+      const t = c.t.replace(/\s+/g,' ').trim(); if(!t) continue;
+      const sents = t.match(/[^.!?…]+(?:[.!?…]+|\.\.\.)["»”)]*|[^.!?…]+$/g) || [t];
+      for(let s of sents){
+        s = s.trim(); if(!/[\p{L}\p{N}]/u.test(s)) continue;
+        const ell = /(…|\.\.\.)["»”)]*$/.test(s);
+        items.push({text: s.replace(/\.\.\./g,'…').replace(/…/g, ',').replace(/,\s*$/, '.'), after: ell ? P.pEll : P.pSent});
+      }
+    }
+    if(pi < paras.length-1) items.push({pause:P.pPara});
+  });
+  return items;
+}
+
+/* =========================================================
+   DSP : rééchantillonnage, FFT, spectrogramme
+   ========================================================= */
+function lowpass(x, fc){ // fc en cycles/échantillon (< 0.5), FIR sinc fenêtré 63 points
+  const N = 63, h = new Float32Array(N), M = (N-1)/2; let s = 0;
+  for(let i=0;i<N;i++){ const k = i-M; const w = 0.42-0.5*Math.cos(2*Math.PI*i/(N-1))+0.08*Math.cos(4*Math.PI*i/(N-1)); h[i] = (k === 0 ? 2*fc : Math.sin(2*Math.PI*fc*k)/(Math.PI*k))*w; s += h[i]; }
+  for(let i=0;i<N;i++) h[i] /= s;
+  const y = new Float32Array(x.length);
+  for(let n=0;n<x.length;n++){ let a = 0; for(let i=0;i<N;i++){ const j = n+i-M; if(j >= 0 && j < x.length) a += h[i]*x[j]; } y[n] = a; }
+  return y;
+}
+// r < 1 : plus grave (et plus long, compensé en amont par length_scale)
+function resample(x, srIn, srOut, r){
+  r = r || 1;
+  const step = srIn * r / srOut;
+  if(step > 1.0001) x = lowpass(x, 0.48/step);
+  const outLen = Math.max(0, Math.floor((x.length - 1) / step));
+  const y = new Float32Array(outLen), L = x.length, at = i => x[i < 0 ? 0 : i >= L ? L - 1 : i];
+  for(let j=0;j<outLen;j++){
+    const p = j*step, i = Math.floor(p), t = p - i, p0 = at(i-1), p1 = at(i), p2 = at(i+1), p3 = at(i+2);
+    y[j] = p1 + 0.5*t*(p2 - p0 + t*(2*p0 - 5*p1 + 4*p2 - p3 + t*(3*(p1 - p2) + p3 - p0)));
+  }
+  return y;
+}
+const fftCache = {};
+function fft(re, im){ // radix-2 en place
+  const n = re.length;
+  let T = fftCache[n];
+  if(!T){ T = {cos:new Float64Array(n/2), sin:new Float64Array(n/2), rev:new Uint32Array(n)}; const bits = Math.log2(n);
+    for(let i=0;i<n/2;i++){ T.cos[i] = Math.cos(2*Math.PI*i/n); T.sin[i] = -Math.sin(2*Math.PI*i/n); }
+    for(let i=0;i<n;i++){ let r = 0; for(let b=0;b<bits;b++) r = (r<<1) | ((i>>b)&1); T.rev[i] = r; } fftCache[n] = T; }
+  for(let i=0;i<n;i++){ const j = T.rev[i]; if(j > i){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for(let size=2; size<=n; size<<=1){ const half = size>>1, st = n/size;
+    for(let i=0;i<n;i+=size) for(let j=0;j<half;j++){ const k = j*st, c = T.cos[k], s = T.sin[k], a = i+j, b = a+half;
+      const tr = re[b]*c - im[b]*s, ti = re[b]*s + im[b]*c; re[b] = re[a]-tr; im[b] = im[a]-ti; re[a] += tr; im[a] += ti; } }
+}
+// Spectrogramme linéaire identique à spectrogram_torch de VITS/OpenVoice :
+// padding réfléchi (n_fft-hop)/2, center=False, Hann périodique 1024, hop 256, |X| = sqrt(re²+im²+1e-6)
+function ovSpec(x){
+  const n = 1024, hop = 256, pad = (n-hop)/2, L = x.length, P = new Float32Array(L + 2*pad);
+  for(let i=0;i<P.length;i++){ let j = i - pad; if(j < 0) j = -j; if(j >= L) j = 2*(L-1) - j; P[i] = x[clamp(j,0,L-1)]; }
+  const T = Math.max(1, Math.floor((P.length - n)/hop) + 1), out = new Float32Array(T*513);
+  const win = new Float32Array(n); for(let i=0;i<n;i++) win[i] = 0.5 - 0.5*Math.cos(2*Math.PI*i/n);
+  const re = new Float64Array(n), im = new Float64Array(n);
+  for(let t=0;t<T;t++){ const o = t*hop; for(let i=0;i<n;i++){ re[i] = (P[o+i]||0)*win[i]; im[i] = 0; } fft(re, im);
+    for(let k=0;k<513;k++) out[t*513+k] = Math.sqrt(re[k]*re[k] + im[k]*im[k] + 1e-6); }
+  return {data:out, T};
+}
+
+/* =========================================================
+   Analyse acoustique (YIN, énergie, spectre)
+   ========================================================= */
+function analyze(x, sr){
+  const fs = 16000;
+  const y = sr === fs ? x : resample(x, sr, fs, 1);
+  const hop = 160, win = 400, W = 512, minLag = 40, maxLag = 267;
+  const nF = Math.max(0, Math.floor((y.length - W - maxLag) / hop));
+  const eDb = new Float32Array(nF), f0 = new Float32Array(nF), ap = new Float32Array(nF).fill(1);
+  for(let f=0;f<nF;f++){ const o = f*hop; let s = 0; for(let i=0;i<win;i++) s += y[o+i]*y[o+i]; eDb[f] = 10*Math.log10(s/win + 1e-10); }
+  const sorted = Float32Array.from(eDb).sort(), pct = p => sorted[Math.floor(clamp(p,0,0.999)*sorted.length)] ?? -100;
+  const floor = pct(0.1), loud = pct(0.95); let th = Math.max(floor + 10, loud - 32); if(th > loud - 6) th = loud - 6;
+  const d = new Float32Array(maxLag+1), cm = new Float32Array(maxLag+1);
+  for(let f=0;f<nF;f++){
+    if(eDb[f] < th) continue;
+    const o = f*hop;
+    for(let tau=1;tau<=maxLag;tau++){ let s = 0; for(let i=0;i<W;i++){ const df = y[o+i] - y[o+i+tau]; s += df*df; } d[tau] = s; }
+    let run = 0; cm[0] = 1; for(let tau=1;tau<=maxLag;tau++){ run += d[tau]; cm[tau] = run > 0 ? d[tau]*tau/run : 1; }
+    let best = -1, mn = 1;
+    for(let tau=minLag;tau<=maxLag;tau++){ if(cm[tau] < mn) mn = cm[tau]; if(cm[tau] < 0.15){ while(tau+1 <= maxLag && cm[tau+1] < cm[tau]) tau++; best = tau; break; } }
+    ap[f] = best > 0 ? cm[best] : mn;
+    if(best > 0){ const a = cm[best-1], b = cm[best], c = best+1 <= maxLag ? cm[best+1] : b; const den = a - 2*b + c; const sh = den !== 0 ? 0.5*(a - c)/den : 0; f0[f] = fs/(best + clamp(sh,-1,1)); }
+  }
+  const speech = Array.from(eDb, v=>v >= th);
+  const voicedIdx = []; for(let f=0;f<nF;f++) if(speech[f] && f0[f] > 55 && f0[f] < 420) voicedIdx.push(f);
+  const vf = voicedIdx.map(i=>f0[i]).sort((a,b)=>a-b), q = p => vf.length ? vf[Math.floor(p*(vf.length-1))] : 0;
+  const med = q(0.5);
+  const st = vf.map(v=>12*Math.log2(v/(med||1))); const stMean = st.reduce((a,b)=>a+b,0)/(st.length||1);
+  const f0var = Math.sqrt(st.reduce((a,b)=>a+(b-stMean)**2,0)/(st.length||1));
+  let first = speech.indexOf(true), last = speech.lastIndexOf(true);
+  const pauses = []; let runStart = -1;
+  for(let f=first; f>=0 && f<=last; f++){ if(!speech[f]){ if(runStart < 0) runStart = f; } else if(runStart >= 0){ const dur = (f-runStart)*hop/fs; if(dur >= 0.2) pauses.push(dur); runStart = -1; } }
+  const speechTime = speech.filter(Boolean).length*hop/fs;
+  const sm = new Float32Array(nF); for(let f=0;f<nF;f++){ let s = 0, c = 0; for(let k=-2;k<=2;k++){ const j = f+k; if(j>=0 && j<nF){ s += eDb[j]; c++; } } sm[f] = s/c; }
+  let syl = 0, lastPk = -99;
+  for(let f=2; f<nF-2; f++){
+    if(!speech[f] || !(f0[f] > 0) || sm[f] < sm[f-1] || sm[f] < sm[f+1]) continue;
+    let lo = Infinity; for(let k=-10;k<=10;k++){ const j = f+k; if(j>=0 && j<nF) lo = Math.min(lo, sm[j]); }
+    if(sm[f] - lo >= 3 && f - lastPk >= 8){ syl++; lastPk = f; }
+  }
+  const nfft = 512, re = new Float64Array(nfft), im = new Float64Array(nfft), hw = new Float32Array(nfft); for(let i=0;i<nfft;i++) hw[i] = 0.5-0.5*Math.cos(2*Math.PI*i/nfft);
+  const binHz = fs/nfft; let cSum = 0, cN = 0, eLow = 0, eMid = 0, flat = 0, flatN = 0;
+  const spectrum = o => { for(let i=0;i<nfft;i++){ re[i] = (y[o+i]||0)*hw[i]; im[i] = 0; } fft(re, im); };
+  for(let k=0;k<voicedIdx.length;k+=2){ spectrum(voicedIdx[k]*hop); let num = 0, den = 0;
+    for(let b=1;b<nfft/2;b++){ const p = re[b]*re[b]+im[b]*im[b], hz = b*binHz; num += hz*p; den += p; if(hz >= 80 && hz < 300) eLow += p; else if(hz >= 300 && hz < 4000) eMid += p; }
+    if(den > 0){ cSum += num/den; cN++; } }
+  for(let f=first; f>=0 && f<=last; f+=3){ if(speech[f] || eDb[f] < floor + 6) continue; spectrum(f*hop); let lg = 0, ar = 0, n = 0;
+    for(let b=Math.ceil(100/binHz); b<6000/binHz; b++){ const p = re[b]*re[b]+im[b]*im[b] + 1e-12; lg += Math.log(p); ar += p; n++; }
+    flat += Math.exp(lg/n)/(ar/n); flatN++; }
+  const apv = voicedIdx.map(i=>ap[i]); const aper = apv.reduce((a,b)=>a+b,0)/(apv.length||1);
+  const snr = loud - floor;
+  let bg;
+  if(snr >= 38) bg = {t:'Fond propre', c:'ok'};
+  else if(flatN >= 5 && flat/flatN < 0.2) bg = {t:'Fond tonal : musique probable', c:'bad'};
+  else bg = {t:'Bruit de fond ou bruitages probables', c:'warn'};
+  return {
+    dur: y.length/fs, speechTime, f0: med, f0lo: q(0.1), f0hi: q(0.9), f0var,
+    rate: syl/Math.max(0.5, (last-first+1)*hop/fs - pauses.reduce((a,b)=>a+b,0)), pauses: pauses.length, pauseMean: pauses.length ? pauses.reduce((a,b)=>a+b,0)/pauses.length : 0,
+    pauseMax: pauses.length ? Math.max(...pauses) : 0, centroid: cN ? cSum/cN : 0, low: 10*Math.log10((eLow+1e-12)/(eMid+1e-12)),
+    aper, snr, bg: bg.t, bgc: bg.c, voicedRatio: voicedIdx.length/Math.max(1, nF)
+  };
+}
+function register(f0){ return !f0 ? '—' : f0 < 105 ? 'très grave' : f0 < 135 ? 'grave' : f0 < MALE_F0 ? 'médium masculin' : 'aigu / non masculin'; }
+
+/* =========================================================
+   OpenVoice V2 : embedding de timbre et conversion
+   ========================================================= */
+function pick(names, word){ return names.find(n=>n.toLowerCase().includes(word)); }
+async function ovEmbed(x22){
+  const {data, T} = ovSpec(x22);
+  const name = ovEnc.inputNames[0];
+  const out = await ovEnc.run({[name]: new ort.Tensor('float32', data, [1, T, 513])});
+  return Float32Array.from(out[ovEnc.outputNames[0]].data);
+}
+async function ovEmbedLong(x22){ // moyenne sur des segments de 6 s contenant de la parole (comme get_se officiel avec VAD)
+  const seg = 6*MID_SR, embs = [];
+  for(let o=0; o < x22.length; o += seg){
+    const part = x22.subarray(o, Math.min(x22.length, o+seg)); if(part.length < 1.5*MID_SR) continue;
+    const a = analyze(part, MID_SR); if(a.voicedRatio < 0.25) continue;
+    embs.push(await ovEmbed(part)); await tick();
+  }
+  if(!embs.length) embs.push(await ovEmbed(x22));
+  const m = new Float32Array(embs[0].length); for(const e of embs) for(let i=0;i<m.length;i++) m[i] += e[i]/embs.length;
+  return m;
+}
+function gauss(seed){ let a = seed>>>0; const u = ()=>{ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1|a); t = t + Math.imul(t ^ t>>>7, 61|t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; };
+  return ()=>{ const u1 = Math.max(u(), 1e-12), u2 = u(); return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2); }; }
+async function ovConvert(x22, srcSe, tgtSe, seed){
+  const {data, T} = ovSpec(x22);
+  const spec = new Float32Array(513*T); for(let t=0;t<T;t++) for(let k=0;k<513;k++) spec[k*T+t] = data[t*513+k];
+  const g = gauss(seed), noise = new Float32Array(192*T); for(let i=0;i<noise.length;i++) noise[i] = g();
+  const n = ovConv.inputNames, nSpec = pick(n,'spec'), nNoise = pick(n,'noise'), nSrc = pick(n,'src'), nTgt = pick(n,'tgt');
+  if(!nSpec || !nNoise || !nSrc || !nTgt) throw new Error('Entrées du convertisseur inattendues : '+n.join(', '));
+  const out = await ovConv.run({
+    [nSpec]: new ort.Tensor('float32', spec, [1,513,T]), [nNoise]: new ort.Tensor('float32', noise, [1,192,T]),
+    [nSrc]: new ort.Tensor('float32', srcSe, [1,256,1]), [nTgt]: new ort.Tensor('float32', tgtSe, [1,256,1])
+  });
+  const w = out[ovConv.outputNames[0]].data;
+  return Float32Array.from(w.subarray(0, Math.min(w.length, x22.length)));
+}
+function cosine(a, b){ let d = 0, na = 0, nb = 0; for(let i=0;i<a.length;i++){ d += a[i]*b[i]; na += a[i]*a[i]; nb += b[i]*b[i]; } return d/Math.sqrt(na*nb + 1e-12); }
+
+/* =========================================================
+   Synthèse Piper
+   ========================================================= */
+async function piperRun(sess, id, sid, lengthScale, expr, rhythm){
+  const feeds = {
+    input: new ort.Tensor('int64', BigInt64Array.from(id, x=>BigInt(x)), [1, id.length]),
+    input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(id.length)]), [1]),
+    scales: new ort.Tensor('float32', Float32Array.from([expr, lengthScale, rhythm]), [3])
+  };
+  if(sid != null && sess.inputNames.includes('sid')) feeds.sid = new ort.Tensor('int64', BigInt64Array.from([BigInt(sid)]), [1]);
+  const out = await sess.run(feeds);
+  return Float32Array.from(out[sess.outputNames[0]].data);
+}
+function voiceSid(){ const v = VOICES[S.voice]; if(v.sid === 'user'){ if(S.sid == null) throw new Error('Choisissez un lecteur MLS (lancez d\'abord le scan).'); return S.sid; } return v.sid; }
+function concat(list){ let n = 0; for(const a of list) n += a.length; const o = new Float32Array(n); let k = 0; for(const a of list){ o.set(a,k); k += a.length; } return o; }
+
+async function calibrate(key, sid){
+  await ensureEngine(); const sess = await ensureVoice(key), sr = configs[key].sample_rate;
+  status('Mesure de la voix…');
+  const ids = await phonemize([CAL_TEXT]);
+  const pcm = await piperRun(sess, ids[0], sid, 1, 0.667, 0.8);
+  const a = analyze(pcm, sr);
+  return {f0:a.f0, f0var:a.f0var, rate:a.rate, centroid:a.centroid, low:a.low, aper:a.aper};
+}
+$('calib').onclick = ()=>run($('calib'), async ()=>{
+  const sid = voiceSid(); S.calib[calKey()] = await calibrate(S.voice, sid); save(); render(); status('Voix mesurée.');
+});
+$('scan').onclick = ()=>run($('scan'), async ()=>{
+  await ensureEngine(); const sess = await ensureVoice('mls'), sr = configs.mls.sample_rate;
+  const ids = await phonemize(["Au crépuscule, l'armée franchit enfin les portes de la cité."]);
+  const res = {};
+  for(let sid=0; sid<125; sid++){
+    status(`Scan des lecteurs MLS : ${sid+1} / 125`); prog((sid+1)/125); await tick();
+    const pcm = await piperRun(sess, ids[0], sid, 1, 0.667, 0.8); const a = analyze(pcm, sr);
+    res[sid] = {f0:a.f0, centroid:a.centroid};
+  }
+  prog(null); S.mlsScan = res;
+  const males = Object.values(res).filter(v=>v.f0 && v.f0 < MALE_F0).length;
+  S.sid = null; save(); render(); status(`Scan terminé : ${males} lecteurs au registre masculin (F0 < ${MALE_F0} Hz).`);
+});
+
+/* =========================================================
+   Référence audio
+   ========================================================= */
+let refUrl = null;
+$('pickRef').onclick = ()=>$('refFile').click();
+$('refFile').onchange = e=>{ const f = e.target.files[0]; e.target.value = ''; if(f) run($('pickRef'), ()=>importRef(f)); };
+async function decodeFile(f){
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  try{ const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+    const n = buf.length, m = new Float32Array(n); for(let c=0;c<buf.numberOfChannels;c++){ const d = buf.getChannelData(c); for(let i=0;i<n;i++) m[i] += d[i]/buf.numberOfChannels; }
+    return {pcm:m, sr:buf.sampleRate}; }
+  finally{ try{ ctx.close(); }catch(e){} }
+}
+async function importRef(f){
+  if(!S.consent) throw new Error('Cochez d\'abord la case d\'autorisation.');
+  status('Décodage de l\'extrait…');
+  let {pcm, sr} = await decodeFile(f);
+  const dur = pcm.length/sr;
+  if(dur < 10) throw new Error(`Extrait trop court (${dur.toFixed(1)} s) : il faut au moins 10 s.`);
+  if(dur > 60) pcm = pcm.subarray(0, 60*sr);
+  status('Analyse acoustique (hauteur, débit, pauses, spectre, fond)…'); await tick();
+  const a = analyze(pcm, sr);
+  const ref = {name:f.name, analysis:a, se:null, date:new Date().toLocaleDateString('fr-FR')};
+  try{
+    await ensureOV();
+    status('Extraction de l\'empreinte de timbre (OpenVoice)…'); await tick();
+    const x22 = resample(pcm, sr, MID_SR, 1);
+    ref.se = Array.from(await ovEmbedLong(x22), v=>+v.toFixed(6));
+  }catch(err){ console.warn(err); ref.seError = String(err && err.message || err); }
+  S.ref = ref; save();
+  try{ const c = await caches.open(CACHE); await c.put(new Request('./__reference_audio__'), new Response(f, {headers:{'content-type': f.type || 'audio/mpeg'}})); }catch(e){}
+  setRefPlayer(f);
+  render();
+  status(ref.se ? 'Référence analysée et empreinte de timbre enregistrée.' : 'Référence analysée. Empreinte de timbre indisponible : ' + ref.seError, !ref.se);
+}
+function setRefPlayer(blob){ if(refUrl) URL.revokeObjectURL(refUrl); refUrl = blob ? URL.createObjectURL(blob) : null; $('refPlayer').src = refUrl || ''; }
+(async ()=>{ try{ const c = await caches.open(CACHE); const r = await c.match('./__reference_audio__'); if(r && S.ref) setRefPlayer(await r.blob()); }catch(e){} })();
+$('forgetRef').onclick = async ()=>{ S.ref = null; S.clone = false; save(); setRefPlayer(null); try{ const c = await caches.open(CACHE); await c.delete('./__reference_audio__'); }catch(e){} render(); };
+
+function rows(a){
+  return [
+    ['F0 médiane', a.f0 ? a.f0.toFixed(0)+' Hz' : '—'], ['Registre', register(a.f0)],
+    ['Plage F0 (10–90 %)', a.f0 ? a.f0lo.toFixed(0)+'–'+a.f0hi.toFixed(0)+' Hz' : '—'], ['Variation d\'intonation', a.f0var.toFixed(1)+' demi-tons'],
+    ['Débit estimé', a.rate.toFixed(1)+' syll./s'], ['Pauses (≥ 0,2 s)', a.pauses+' · moy. '+a.pauseMean.toFixed(2)+' s · max '+a.pauseMax.toFixed(2)+' s'],
+    ['Brillance (centroïde)', a.centroid.toFixed(0)+' Hz'], ['Graves / médiums', a.low.toFixed(1)+' dB'],
+    ['Apériodicité (souffle, grain)', a.aper.toFixed(2)], ['Rapport parole / fond', a.snr.toFixed(0)+' dB']
+  ];
+}
+function renderRef(){
+  const r = S.ref;
+  if(!r){ $('refOut').innerHTML = '<p class="hint">Aucune référence importée.</p>'; return; }
+  const a = r.analysis;
+  $('refOut').innerHTML = `<p class="hint">${esc(r.name)} · ${a.dur.toFixed(1)} s · ${esc(r.date||'')}</p>
+    <p><span class="tag ${a.bgc}">${esc(a.bg)}</span> ${r.se ? '<span class="tag ok">empreinte de timbre enregistrée</span>' : '<span class="tag warn">pas d\'empreinte de timbre</span>'}</p>
+    <table><tbody>${rows(a).map(([k,v])=>`<tr><th>${esc(k)}</th><td class="n">${esc(v)}</td></tr>`).join('')}</tbody></table>
+    <p class="hint">Mesures calculées sur l'iPad (YIN pour la hauteur, enveloppe d'énergie pour le débit et les pauses). La détection de musique est une estimation, pas un modèle neuronal. ${a.bgc !== 'ok' ? 'Un fond sonore fausse le timbre : préférez un extrait voix seule.' : ''}</p>`;
+}
+
+function suggestions(){
+  const a = S.ref.analysis, c = S.calib[calKey()];
+  if(!c) throw new Error('Mesurez d\'abord la voix de base (bouton « Mesurer cette voix »).');
+  const out = {};
+  if(a.f0 && c.f0) out.depth = Math.round(clamp(12*Math.log2(a.f0/c.f0), -7, 2)*2)/2;
+  if(a.rate && c.rate) out.speed = +clamp(a.rate/c.rate, 0.6, 1.4).toFixed(2);
+  out.warmth = +clamp(Math.round((a.low - c.low)*2)/2, 0, 10).toFixed(1);
+  if(c.f0var > 0) out.expr = +clamp(0.667*a.f0var/c.f0var, 0.2, 1).toFixed(2);
+  if(a.pauses){ out.pSent = +clamp(a.pauseMean, 0.15, 2).toFixed(2); out.pPara = +clamp(a.pauseMean*2.2, 0.5, 4).toFixed(1); out.pDram = +clamp(Math.max(1.2, a.pauseMax), 0.3, 5).toFixed(1); }
+  out.grain = Math.round(clamp((a.aper - c.aper)*300, 0, 60));
+  return out;
+}
+$('applySug').onclick = ()=>run($('applySug'), async ()=>{
+  if(!S.calib[calKey()]) S.calib[calKey()] = await calibrate(S.voice, voiceSid());
+  const s = suggestions(); Object.assign(S, s); save(); render();
+  status('Réglages ajustés d\'après la référence : ' + Object.entries(s).map(([k,v])=>k+' '+v).join(', ') + '.');
+});
+$('closest').onclick = ()=>run($('closest'), async ()=>{
+  if(!window.confirm('Cette recherche télécharge et mesure toutes les voix de base (jusqu\'à ~200 Mo la première fois). Continuer ?')) return;
+  const a = S.ref.analysis, cands = [];
+  for(const key of ['gilles','pierre']){ const k = key; if(!S.calib[k]) { S.calib[k] = await calibrate(key, VOICES[key].sid); save(); } cands.push({key, sid:null, ...S.calib[k]}); }
+  if(S.mlsScan) for(const [sid,v] of Object.entries(S.mlsScan)) if(v.f0 && v.f0 < MALE_F0) cands.push({key:'mls', sid:+sid, f0:v.f0, centroid:v.centroid});
+  const dist = c => Math.abs(12*Math.log2(a.f0/c.f0))/6 + Math.abs(a.centroid - c.centroid)/400;
+  cands.sort((x,y)=>dist(x)-dist(y)); const b = cands[0];
+  S.voice = b.key; S.sid = b.sid; if(b.key === 'mls' && !S.calib[calKey()]) S.calib[calKey()] = await calibrate('mls', b.sid);
+  for(const k of Object.keys(sessions)) if(k !== b.key){ try{ await sessions[k].release(); }catch(e){} delete sessions[k]; }
+  Object.assign(S, suggestions()); save(); render();
+  status(`Voix la plus proche : ${VOICES[b.key].name}${b.sid!=null?' — lecteur '+b.sid:''} (F0 ${b.f0.toFixed(0)} Hz). Réglages ajustés.${S.mlsScan ? '' : ' Astuce : scannez les lecteurs MLS pour élargir la recherche.'}`);
+});
+
+/* =========================================================
+   Génération
+   ========================================================= */
+let result = null, url = null;
+$('go').onclick = ()=>run($('go'), generate);
+async function generate(){
+  const P = Object.assign({}, S);
+  const items = parse(P.text, P), sents = items.filter(i=>i.text);
+  if(!sents.length) throw new Error('Le scénario est vide.');
+  const key = P.voice, sid = voiceSid();
+  status('Chargement du moteur…'); await ensureEngine();
+  const sess = await ensureVoice(key), sr = configs[key].sample_rate;
+  const useClone = P.clone && P.consent && P.ref && P.ref.se;
+  if(useClone) await ensureOV();
+  const r = Math.pow(2, P.depth/12);
+  status('Phonémisation…');
+  const ids = await phonemize(sents.map(s=>s.text));
+  if(!ids.some(a=>a && a.length)) throw new Error('La phonémisation espeak-ng n\'a rien renvoyé.');
+  const seq = []; let k = 0;
+  for(const it of items){
+    if(it.pause != null){ seq.push({sil:it.pause}); continue; }
+    const id = ids[k++]; status(`Synthèse Piper : phrase ${k} / ${sents.length}`); prog(k/sents.length); await tick();
+    if(!id || !id.length) continue;
+    const pcm = await piperRun(sess, id, sid, (1/P.speed)*r, P.expr, P.rhythm);
+    seq.push({pcm: resample(pcm, sr, MID_SR, r)}); seq.push({sil:it.after});
+  }
+  prog(null);
+  let sim = null;
+  if(useClone){
+    const tgt = Float32Array.from(P.ref.se);
+    status('Empreinte de la voix de base…'); await tick();
+    const speechAll = concat(seq.filter(s=>s.pcm).map(s=>s.pcm));
+    const src = await ovEmbedLong(speechAll.subarray(0, Math.min(speechAll.length, 30*MID_SR)));
+    let i = 0; const n = seq.filter(s=>s.pcm).length;
+    for(const s of seq){ if(!s.pcm) continue; i++; status(`Conversion de timbre OpenVoice : phrase ${i} / ${n}`); prog(i/n); await tick(); s.pcm = await ovConvert(s.pcm, src, tgt, 1234 + i); }
+    prog(null);
+    const conv = concat(seq.filter(s=>s.pcm).map(s=>s.pcm));
+    const se = await ovEmbedLong(conv.subarray(0, Math.min(conv.length, 30*MID_SR)));
+    sim = {before: cosine(src, tgt), after: cosine(se, tgt)};
+  }
+  const raw = concat(seq.map(s=>s.pcm || new Float32Array(Math.round(s.sil*MID_SR))));
+  status('Mastering (basses, grain, compression, réverbération, volume)…'); await tick();
+  result = await master(raw, MID_SR, P);
+  showResult();
+  const g = analyze(result, OUT_SR);
+  renderCompare(g, sim);
+  status(`Terminé : ${(result.length/OUT_SR).toFixed(1)} s générées localement${useClone ? ' avec le timbre de la référence' : ''}.`);
+}
+
+/* =========================================================
+   Mastering Web Audio hors ligne
+   ========================================================= */
+async function master(raw, sr, P){
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const x = resample(raw, sr, OUT_SR, 1);
+  const tail = P.reverb > 0 ? 3.2 : 0.3, len = x.length + Math.ceil(tail*OUT_SR);
+  const ctx = new OAC(1, len, OUT_SR);
+  const buf = ctx.createBuffer(1, x.length, OUT_SR); buf.getChannelData(0).set(x);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 55;
+  const ls = ctx.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 220; ls.gain.value = P.warmth;
+  const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 450; mud.Q.value = 1; mud.gain.value = -P.warmth*0.35;
+  const sat = ctx.createWaveShaper(); const drive = 1 + P.grain/100*5, curve = new Float32Array(2048);
+  for(let i=0;i<2048;i++){ const v = i/1023.5 - 1; curve[i] = Math.tanh(v*drive)/Math.tanh(drive); } sat.curve = curve; sat.oversample = '4x';
+  const satWet = ctx.createGain(), satDry = ctx.createGain(); satWet.gain.value = P.grain/100*0.6; satDry.gain.value = 1 - P.grain/100*0.6;
+  const sum = ctx.createGain();
+  const comp = ctx.createDynamicsCompressor(); const c = P.comp/100;
+  comp.threshold.value = -6 - c*30; comp.ratio.value = 1 + c*5; comp.knee.value = 6; comp.attack.value = 0.006; comp.release.value = 0.18;
+  const dry = ctx.createGain(), wet = ctx.createGain(); const w = P.reverb/100; dry.gain.value = 1 - w*0.5; wet.gain.value = w;
+  src.connect(hp); hp.connect(ls); ls.connect(mud);
+  mud.connect(satDry); satDry.connect(sum); mud.connect(sat); sat.connect(satWet); satWet.connect(sum);
+  sum.connect(comp); comp.connect(dry); dry.connect(ctx.destination);
+  if(w > 0){
+    const conv = ctx.createConvolver(), irLen = Math.floor(OUT_SR*3), ir = ctx.createBuffer(2, irLen, OUT_SR);
+    let seed = 1234567; const rnd = ()=>((seed = (seed*1103515245+12345) & 0x7fffffff)/0x7fffffff)*2-1;
+    for(let ch=0;ch<2;ch++){ const d = ir.getChannelData(ch); for(let i=0;i<irLen;i++){ const t = i/OUT_SR; d[i] = rnd()*Math.exp(-t*2.3)*(t<0.02 ? t/0.02 : 1); } }
+    conv.buffer = ir; const pre = ctx.createBiquadFilter(); pre.type = 'lowpass'; pre.frequency.value = 5000;
+    comp.connect(pre); pre.connect(conv); conv.connect(wet); wet.connect(ctx.destination);
+  }
+  src.start(0);
+  const rendered = await new Promise((res, rej)=>{ ctx.oncomplete = e=>res(e.renderedBuffer); const p = ctx.startRendering(); if(p && p.then) p.then(res, rej); });
+  const d = new Float32Array(rendered.getChannelData(0));
+  let end = d.length; while(end > OUT_SR && Math.abs(d[end-1]) < 1e-4) end--;
+  const out = d.subarray(0, Math.min(d.length, end + Math.round(0.25*OUT_SR)));
+  let peak = 0; for(const v of out) peak = Math.max(peak, Math.abs(v));
+  const g = peak > 0 ? 0.891*Math.pow(10, P.vol/20)/peak : 1, f = Math.round(0.01*OUT_SR);
+  for(let i=0;i<out.length;i++){ let v = out[i]*g; if(i < f) v *= i/f; if(i > out.length-f) v *= (out.length-i)/f; out[i] = v; }
+  return new Float32Array(out);
+}
+
+/* =========================================================
+   Comparaison
+   ========================================================= */
+function renderCompare(g, sim){
+  const r = S.ref && S.ref.analysis;
+  const R = rows(g), RR = r ? rows(r) : null;
+  $('cmp').innerHTML = `<table><thead><tr><th>Mesure</th>${r?'<th>Référence</th>':''}<th>Voix générée</th></tr></thead><tbody>
+    ${R.map(([k,v],i)=>`<tr><th>${esc(k)}</th>${r?`<td class="n">${esc(RR[i][1])}</td>`:''}<td class="n">${esc(v)}</td></tr>`).join('')}
+    ${sim?`<tr><th>Similarité de timbre (OpenVoice, cosinus)</th><td class="n" colspan="${r?2:1}">${sim.before.toFixed(2)} avant conversion → <b>${sim.after.toFixed(2)}</b> après</td></tr>`:''}
+    </tbody></table><p class="hint">La voix générée est mesurée après mastering ; la réverbération et la compression modifient un peu les pauses et le rapport parole/fond.</p>`;
+}
+
+/* =========================================================
+   Encodeurs et export
+   ========================================================= */
+function toI16(f){ const o = new Int16Array(f.length); for(let i=0;i<f.length;i++){ const s = clamp(f[i], -1, 1); o[i] = s < 0 ? s*32768 : s*32767; } return o; }
+function wav(f, sr){
+  const pcm = toI16(f), b = new ArrayBuffer(44 + pcm.length*2), v = new DataView(b);
+  const w = (o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36+pcm.length*2, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,pcm.length*2,true);
+  new Int16Array(b, 44).set(pcm); return new Blob([b], {type:'audio/wav'});
+}
+function mp3(f, sr){
+  if(typeof lamejs === 'undefined') throw new Error('Encodeur MP3 non chargé.');
+  const enc = new lamejs.Mp3Encoder(1, sr, 160), pcm = toI16(f), parts = [];
+  for(let i=0;i<pcm.length;i+=1152){ const c = enc.encodeBuffer(pcm.subarray(i, i+1152)); if(c.length) parts.push(new Uint8Array(c)); }
+  const e = enc.flush(); if(e.length) parts.push(new Uint8Array(e));
+  return new Blob(parts, {type:'audio/mpeg'});
+}
+function stamp(){ const d = new Date(), p = x=>String(x).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; }
+function showResult(){
+  const blob = wav(result, OUT_SR);
+  if(url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); $('player').src = url;
+  $('dlWav').disabled = $('dlMp3').disabled = false;
+  $('meta').textContent = `WAV 16 bits · ${OUT_SR} Hz · mono · ${mb(blob.size)}`;
+  if(navigator.canShare){ try{ if(navigator.canShare({files:[new File([blob],'t.wav',{type:'audio/wav'})]})){ $('share').hidden = false; $('share').disabled = false; } }catch(e){} }
+  drawWave();
+}
+function download(blob, name){ const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); }
+$('dlWav').onclick = ()=>download(wav(result, OUT_SR), `mortels-immortels-${stamp()}.wav`);
+$('dlMp3').onclick = ()=>{ try{ status('Encodage MP3…'); download(mp3(result, OUT_SR), `mortels-immortels-${stamp()}.mp3`); status('MP3 prêt.'); }catch(e){ status('Erreur MP3 : '+e.message, true); } };
+$('share').onclick = async ()=>{ try{ await navigator.share({files:[new File([mp3(result, OUT_SR)], `mortels-immortels-${stamp()}.mp3`, {type:'audio/mpeg'})]}); }catch(e){} };
+
+function drawWave(){
+  const c = $('wave'), dpr = window.devicePixelRatio||1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W*dpr; c.height = H*dpr; const g = c.getContext('2d'); g.scale(dpr,dpr); g.clearRect(0,0,W,H);
+  if(!result) return;
+  g.fillStyle = '#d4a84b'; const step = result.length / W;
+  for(let x=0;x<W;x++){ let m = 0; const a = Math.floor(x*step), b = Math.floor((x+1)*step); for(let i=a;i<b;i+=4) m = Math.max(m, Math.abs(result[i])); const h = Math.max(1, m*H*0.9); g.fillRect(x, (H-h)/2, 1, h); }
+}
+const ro = new ResizeObserver(drawWave); ro.observe($('wave'));
+render();
+}
+</script>
+</body>
+</html>
