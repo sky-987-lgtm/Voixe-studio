@@ -330,9 +330,10 @@ async function ensureEngine(){
 async function ensureVoice(key){
   if(sessions[key]) return sessions[key];
   const v = VOICES[key];
-  let sr = v.sr;
-  try{ const j = JSON.parse(new TextDecoder().decode(await getBytes(HF+v.path+'.json', 'configuration'))); sr = j.audio?.sample_rate || v.sr; }catch(e){}
-  configs[key] = {sample_rate: sr};
+  // La configuration est obligatoire : chaque modèle a sa propre table phonème → identifiant.
+  const j = JSON.parse(new TextDecoder().decode(await getBytes(HF+v.path+'.json', 'configuration')));
+  if(!j.phoneme_id_map) throw new Error('Configuration du modèle sans phoneme_id_map.');
+  configs[key] = {sample_rate: j.audio?.sample_rate || v.sr, map: j.phoneme_id_map, nSym: j.num_symbols || 0};
   const bytes = await getBytes(HF+v.path, 'voix « '+key+' »');
   status('Initialisation du modèle Piper…');
   sessions[key] = await ort.InferenceSession.create(bytes, {executionProviders:['wasm'], graphOptimizationLevel:'all'});
@@ -361,7 +362,19 @@ async function phonemizeRun(list){
   });
   try{ m.callMain(['-l','fr','--input',JSON.stringify(list.map(t=>({text:t}))),'--espeak_data','/espeak-ng-data']); }
   catch(e){ if(!(e && typeof e === 'object' && (e.name === 'ExitStatus' || 'status' in e))) throw e; }
-  return out.map(l=>{ try{ return JSON.parse(l).phoneme_ids || null; }catch(e){ return null; } }).filter(Boolean);
+  return out.map(l=>{ try{ const o = JSON.parse(l); return Array.isArray(o.phonemes) ? o.phonemes : null; }catch(e){ return null; } }).filter(Boolean);
+}
+// Conversion phonèmes → identifiants avec la table du modèle (même règle que Piper : ^ _ p1 _ p2 _ … $)
+function toIds(phonemes, key){
+  const map = configs[key].map, ids = [], missing = new Set();
+  const add = p => { const v = map[p]; if(v){ ids.push(...v); return true; } return false; };
+  add('^'); add('_');
+  for(const p of phonemes){ if(add(p)) add('_'); else missing.add(p); }
+  add('$');
+  const max = configs[key].nSym;
+  const safe = max ? ids.filter(i=>i < max) : ids;
+  if(missing.size) console.warn('Phonèmes absents de la table du modèle', key, [...missing]);
+  return safe;
 }
 async function phonemize(sentences){
   const all = await phonemizeRun(sentences);
@@ -595,7 +608,7 @@ function concat(list){ let n = 0; for(const a of list) n += a.length; const o = 
 async function calibrate(key, sid){
   await ensureEngine(); const sess = await ensureVoice(key), sr = configs[key].sample_rate;
   status('Mesure de la voix…');
-  const ids = await phonemize([CAL_TEXT]);
+  const ids = (await phonemize([CAL_TEXT])).map(ph=>toIds(ph, key));
   const pcm = await piperRun(sess, ids[0], sid, 1, 0.667, 0.8);
   const a = analyze(pcm, sr);
   return {f0:a.f0, f0var:a.f0var, rate:a.rate, centroid:a.centroid, low:a.low, aper:a.aper};
@@ -605,7 +618,7 @@ $('calib').onclick = ()=>run($('calib'), async ()=>{
 });
 $('scan').onclick = ()=>run($('scan'), async ()=>{
   await ensureEngine(); const sess = await ensureVoice('mls'), sr = configs.mls.sample_rate;
-  const ids = await phonemize(["Au crépuscule, l'armée franchit enfin les portes de la cité."]);
+  const ids = (await phonemize(["Au crépuscule, l'armée franchit enfin les portes de la cité."])).map(ph=>toIds(ph, 'mls'));
   const res = {};
   for(let sid=0; sid<125; sid++){
     status(`Scan des lecteurs MLS : ${sid+1} / 125`); prog((sid+1)/125); await tick();
@@ -721,8 +734,8 @@ async function generate(){
   if(useClone) await ensureOV();
   const r = Math.pow(2, P.depth/12);
   status('Phonémisation…');
-  const ids = await phonemize(sents.map(s=>s.text));
-  if(!ids.some(a=>a && a.length)) throw new Error('La phonémisation espeak-ng n\'a rien renvoyé.');
+  const ids = (await phonemize(sents.map(s=>s.text))).map(ph=>ph && ph.length ? toIds(ph, key) : []);
+  if(!ids.some(a=>a && a.length > 3)) throw new Error('La phonémisation espeak-ng n\'a rien renvoyé.');
   const seq = []; let k = 0;
   for(const it of items){
     if(it.pause != null){ seq.push({sil:it.pause}); continue; }
